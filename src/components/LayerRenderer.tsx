@@ -69,8 +69,8 @@ export function LayerRenderer({ module, engine, assets }: LayerRendererProps) {
 
   if (type === 'ShapeModule') {
     const sType = engine.resolveProperty(module, 'shape_type', 'RECT');
-    let borderRadius = corners;
-    if (sType === 'CIRCLE' || sType === 'OVAL') borderRadius = width / 2;
+    let borderRadius: string | number = corners;
+    if (sType === 'CIRCLE' || sType === 'OVAL') borderRadius = '50%';
 
     const fillStyle = engine.resolveProperty(module, 'paint_style', 'FILL');
     const strokeWidth = engine.resolveProperty(module, 'paint_stroke', 0);

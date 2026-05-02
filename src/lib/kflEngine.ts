@@ -1,84 +1,101 @@
 import { LayerModule, GlobalVar } from '../types/kwgt';
 
 export class KflEngine {
-  globals: Record<string, any> = {};
+  globalsList: Record<string, GlobalVar> = {};
   systemInfo: Record<string, any> = {
-    darkmode: 0,
+    darkmode: 1,
     rwidth: 360,
     rheight: 640
   };
 
   constructor(globalsList?: Record<string, GlobalVar>) {
     if (globalsList) {
-      for (const [key, global] of Object.entries(globalsList)) {
-        if (global.value !== undefined) {
-          this.globals[key] = global.value;
-        } else if (global.global_formula) {
-           this.globals[key] = this.evaluate(global.global_formula);
-        }
-      }
+      this.globalsList = globalsList;
     }
+  }
+
+  getGlobal(key: string): any {
+    const g = this.globalsList[key];
+    if (!g) return '';
+    // Prefer formula if it exists, otherwise use static value
+    if (g.global_formula) return this.evaluate(g.global_formula);
+    if (g.value !== undefined) return g.value;
+    return '';
   }
 
   evaluate(formula: string | undefined): string | number {
     if (!formula) return '';
-    if (!formula.startsWith('$') || !formula.endsWith('$')) {
+    if (typeof formula !== 'string') return formula;
+
+    if (!formula.includes('$')) {
       return formula;
     }
-    
-    let inner = formula.substring(1, formula.length - 1).trim();
 
-    inner = inner.replace(/df\(hh\)/g, () => {
-      const h = new Date().getHours();
-      return h < 10 ? '0' + h : h.toString();
-    });
-    inner = inner.replace(/df\(mm\)/g, () => {
-      const m = new Date().getMinutes();
-      return m < 10 ? '0' + m : m.toString();
+    const evaluatedString = formula.replace(/\$(.*?)\$/g, (_, innerFormula) => {
+      let inner = innerFormula.trim();
+      
+      inner = inner.replace(/df\(hh\)/gi, () => {
+        const h = new Date().getHours();
+        return h < 10 ? '0' + h : h.toString();
+      });
+      inner = inner.replace(/df\(mm\)/gi, () => {
+        const m = new Date().getMinutes();
+        return m < 10 ? '0' + m : m.toString();
+      });
+
+      inner = inner.replace(/si\(darkmode\)/gi, () => this.systemInfo.darkmode.toString());
+      
+      inner = inner.replace(/gv\(([^)]+)\)/gi, (_, p1) => {
+        return this.getGlobal(p1);
+      });
+
+      // Handle Color Edit (opacity/alpha logic) as a simple pass-through or basic implementation if needed. 
+      // User hasn't asked for full ce() support but it might appear.
+
+      const ifMatch = inner.match(/if\(([^,]+),([^,]+),([^)]+)\)/i);
+      if (ifMatch) {
+         let [_, cond, trueVal, falseVal] = ifMatch;
+         let condEval = false;
+         if (cond.includes('=')) {
+            let [left, right] = cond.split('=');
+            left = left.trim();
+            right = right.trim();
+            condEval = left === right; 
+         }
+         return condEval ? trueVal.trim() : falseVal.trim();
+      }
+
+      try {
+         if (/^[0-9+\-*/().\s]+$/.test(inner)) {
+            return new Function(`return ${inner}`)();
+         }
+      } catch(e) {}
+
+      return inner;
     });
 
-    inner = inner.replace(/si\(darkmode\)/g, () => this.systemInfo.darkmode.toString());
-    
-    inner = inner.replace(/gv\(([^)]+)\)/g, (_, p1) => {
-      return this.globals[p1] !== undefined ? this.globals[p1] : '';
-    });
-
-    const ifMatch = inner.match(/if\(([^,]+),([^,]+),([^)]+)\)/);
-    if (ifMatch) {
-       let [_, cond, trueVal, falseVal] = ifMatch;
-       let condEval = false;
-       if (cond.includes('=')) {
-          let [left, right] = cond.split('=');
-          left = left.trim();
-          right = right.trim();
-          condEval = left === right; 
-       }
-       return condEval ? trueVal.trim() : falseVal.trim();
+    if (!isNaN(Number(evaluatedString)) && evaluatedString.trim() !== '') {
+       return Number(evaluatedString);
     }
-
-    try {
-       if (/^[0-9+\-*/().\s]+$/.test(inner)) {
-          return new Function(`return ${inner}`)();
-       }
-    } catch(e) {}
-
-    return inner;
+    return evaluatedString;
   }
   
   resolveProperty(module: LayerModule, propName: keyof LayerModule, defaultValue: any): any {
      const formulas = module.internal_formulas as Record<string, string>;
      if (formulas && formulas[propName]) {
         const result = this.evaluate(formulas[propName]);
-        if (!isNaN(Number(result)) && result !== '') return Number(result);
-        return result;
+        return result !== '' ? result : defaultValue;
      }
 
      const globalsMap = module.internal_globals as Record<string, string>;
      if (globalsMap && globalsMap[propName]) {
         const globalKey = globalsMap[propName];
-        return this.globals[globalKey] !== undefined ? this.globals[globalKey] : defaultValue;
+        const gv = this.getGlobal(globalKey);
+        return gv !== '' ? gv : defaultValue;
      }
 
-     return module[propName] !== undefined ? module[propName] : defaultValue;
+     const val = module[propName] !== undefined ? module[propName] : defaultValue;
+     return typeof val === 'string' ? this.evaluate(val) : val;
   }
 }
+
