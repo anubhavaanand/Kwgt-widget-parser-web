@@ -39,6 +39,7 @@ export interface LayerModule {
   shape_corners?: number;
 
   text_expression?: string;
+  text_family?: string;
   text_size?: number;
   text_align?: string;
 

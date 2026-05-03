@@ -31,6 +31,24 @@ export default function App() {
     
     try {
       const { preset, assets } = await parseKwgtFile(file);
+      
+      // Load custom fonts
+      for (const [path, url] of assets.entries()) {
+        if (path.startsWith('fonts/') && !path.endsWith('.json')) {
+          const fileName = path.split('/').pop() || '';
+          const fontName = fileName.split('.')[0];
+          if (fontName) {
+            try {
+              const font = new FontFace(fontName, `url(${url})`);
+              await font.load();
+              document.fonts.add(font);
+            } catch (fontErr) {
+              console.warn('Failed to load font:', fontName, fontErr);
+            }
+          }
+        }
+      }
+
       setPreset(preset);
       setAssets(assets);
     } catch (err: any) {

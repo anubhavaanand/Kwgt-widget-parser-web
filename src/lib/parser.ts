@@ -14,6 +14,9 @@ export async function parseKwgtFile(file: File): Promise<{ preset: KwgtPreset, a
       } else if (relativePath.startsWith('bitmaps/') && !zipEntry.dir) {
         const blob = await zipEntry.async('blob');
         assets.set(relativePath, URL.createObjectURL(blob));
+      } else if (relativePath.startsWith('fonts/') && !zipEntry.dir) {
+        const blob = await zipEntry.async('blob');
+        assets.set(relativePath, URL.createObjectURL(blob));
       }
     }
 

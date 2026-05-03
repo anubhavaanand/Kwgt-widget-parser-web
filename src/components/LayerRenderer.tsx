@@ -17,12 +17,17 @@ export function LayerRenderer({ module, engine, assets }: LayerRendererProps) {
   const paintColorHex = engine.resolveProperty(module, 'paint_color', '#FFFFFFFF');
   const paintColor = parseAARRGGBB(paintColorHex);
   
-  const width = engine.resolveProperty(module, 'shape_width', 100);
-  const height = engine.resolveProperty(module, 'shape_height', 100);
-  const corners = engine.resolveProperty(module, 'shape_corners', 0);
+  const rawWidth = engine.resolveProperty(module, 'shape_width', 100);
+  const rawHeight = engine.resolveProperty(module, 'shape_height', 100);
+  const rawCorners = engine.resolveProperty(module, 'shape_corners', 0);
+  
+  const width = parseFloat(String(rawWidth)) || 0;
+  const height = parseFloat(String(rawHeight)) || 0;
+  const corners = parseFloat(String(rawCorners)) || 0;
   
   const textExprRaw = engine.resolveProperty(module, 'text_expression', '');
-  const textSize = engine.resolveProperty(module, 'text_size', 20);
+  const rawTextSize = engine.resolveProperty(module, 'text_size', 20);
+  const textSize = parseFloat(String(rawTextSize)) || 20;
 
   const renderChildren = () => {
     return module.viewgroup_items?.map((child, idx) => (
@@ -33,7 +38,7 @@ export function LayerRenderer({ module, engine, assets }: LayerRendererProps) {
   if (type === 'RootLayerModule' || type === 'OverlapLayerModule') {
     return (
       <div 
-        className="pointer-events-none" 
+        className="pointer-events-none w-full h-full relative" 
         style={{ 
           display: 'grid', 
           width: type === 'RootLayerModule' ? '100%' : 'auto', 
@@ -51,10 +56,12 @@ export function LayerRenderer({ module, engine, assets }: LayerRendererProps) {
           let justify = 'center';
           let align = 'center';
           if (anchor && typeof anchor === 'string') {
-            if (anchor.includes('LEFT')) justify = 'start';
-            if (anchor.includes('RIGHT')) justify = 'end';
-            if (anchor.includes('TOP')) align = 'start';
-            if (anchor.includes('BOTTOM')) align = 'end';
+            const aUpper = anchor.toUpperCase();
+            if (aUpper.includes('LEFT')) justify = 'start';
+            else if (aUpper.includes('RIGHT')) justify = 'end';
+            
+            if (aUpper.includes('TOP')) align = 'start';
+            else if (aUpper.includes('BOTTOM')) align = 'end';
           }
 
           return (
@@ -95,11 +102,11 @@ export function LayerRenderer({ module, engine, assets }: LayerRendererProps) {
     return (
       <div 
         style={{
-          width: width,
-          height: sType === 'CIRCLE' ? width : height,
+          width: width + 'px',
+          height: (sType === 'CIRCLE' ? width : height) + 'px',
           borderRadius: borderRadius,
           backgroundColor: fillStyle === 'FILL' || fillStyle === 'FILL_AND_STROKE' ? paintColor : 'transparent',
-          borderWidth: fillStyle === 'STROKE' || fillStyle === 'FILL_AND_STROKE' ? strokeWidth : 0,
+          borderWidth: fillStyle === 'STROKE' || fillStyle === 'FILL_AND_STROKE' ? strokeWidth + 'px' : 0,
           borderColor: paintColor,
         }}
       />
@@ -112,8 +119,18 @@ export function LayerRenderer({ module, engine, assets }: LayerRendererProps) {
     if (tAlign === 'LEFT') textAlign = 'left';
     if (tAlign === 'RIGHT') textAlign = 'right';
 
+    let fontFamilyStr = engine.resolveProperty(module, 'text_family', '');
+    let fontFamily = 'sans-serif';
+    if (fontFamilyStr && typeof fontFamilyStr === 'string') {
+      const parts = fontFamilyStr.split('/');
+      const fileName = parts.pop();
+      if (fileName) {
+         fontFamily = `"${fileName.split('.')[0]}"`;
+      }
+    }
+
     return (
-      <span style={{ fontSize: textSize, color: paintColor, textAlign, whiteSpace: 'pre-wrap' }}>
+      <span style={{ fontSize: textSize, color: paintColor, textAlign, whiteSpace: 'pre-wrap', fontFamily, lineHeight: 1.1 }}>
         {textExprRaw}
       </span>
     );
