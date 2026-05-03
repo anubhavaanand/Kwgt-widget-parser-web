@@ -32,26 +32,42 @@ export function LayerRenderer({ module, engine, assets }: LayerRendererProps) {
 
   if (type === 'RootLayerModule' || type === 'OverlapLayerModule') {
     return (
-      <div className="relative w-full h-full pointer-events-none">
+      <div 
+        className="pointer-events-none" 
+        style={{ 
+          display: 'grid', 
+          width: type === 'RootLayerModule' ? '100%' : 'auto', 
+          height: type === 'RootLayerModule' ? '100%' : 'auto',
+          placeItems: 'center'
+        }}
+      >
         {module.viewgroup_items?.map((child, idx) => {
           const anchor = engine.resolveProperty(child, 'position_anchor', 'CENTER') as string;
-          const ox = engine.resolveProperty(child, 'position_offset_x', 0);
-          const oy = engine.resolveProperty(child, 'position_offset_y', 0);
+          const rawOx = engine.resolveProperty(child, 'position_offset_x', 0);
+          const rawOy = engine.resolveProperty(child, 'position_offset_y', 0);
+          const ox = parseFloat(String(rawOx)) || 0;
+          const oy = parseFloat(String(rawOy)) || 0;
 
           let justify = 'center';
-          let items = 'center';
+          let align = 'center';
           if (anchor && typeof anchor === 'string') {
-            if (anchor.includes('LEFT')) justify = 'flex-start';
-            if (anchor.includes('RIGHT')) justify = 'flex-end';
-            if (anchor.includes('TOP')) items = 'flex-start';
-            if (anchor.includes('BOTTOM')) items = 'flex-end';
+            if (anchor.includes('LEFT')) justify = 'start';
+            if (anchor.includes('RIGHT')) justify = 'end';
+            if (anchor.includes('TOP')) align = 'start';
+            if (anchor.includes('BOTTOM')) align = 'end';
           }
 
           return (
-            <div key={idx} className="absolute inset-0 flex pointer-events-none" style={{ justifyContent: justify, alignItems: items }}>
-              <div style={{ transform: `translate(${ox}px, ${oy}px)` }} className="pointer-events-none">
-                <LayerRenderer module={child} engine={engine} assets={assets} />
-              </div>
+            <div 
+              key={idx} 
+              style={{ 
+                gridArea: '1 / 1', 
+                placeSelf: `${align} ${justify}`,
+                transform: `translate(${ox}px, ${oy}px)`
+              }} 
+              className="pointer-events-none flex"
+            >
+              <LayerRenderer module={child} engine={engine} assets={assets} />
             </div>
           );
         })}
@@ -60,8 +76,9 @@ export function LayerRenderer({ module, engine, assets }: LayerRendererProps) {
   }
 
   if (type === 'StackLayerModule') {
+    const gap = engine.resolveProperty(module, 'config_margin', 0);
     return (
-      <div className="flex flex-col items-center justify-center gap-2 pointer-events-none">
+      <div className="flex flex-col items-center justify-center pointer-events-none" style={{ gap }}>
         {renderChildren()}
       </div>
     );
@@ -90,8 +107,13 @@ export function LayerRenderer({ module, engine, assets }: LayerRendererProps) {
   }
 
   if (type === 'TextModule') {
+    const tAlign = engine.resolveProperty(module, 'text_align', 'CENTER');
+    let textAlign: React.CSSProperties['textAlign'] = 'center';
+    if (tAlign === 'LEFT') textAlign = 'left';
+    if (tAlign === 'RIGHT') textAlign = 'right';
+
     return (
-      <span style={{ fontSize: textSize, color: paintColor, textAlign: 'center', whiteSpace: 'pre-wrap' }}>
+      <span style={{ fontSize: textSize, color: paintColor, textAlign, whiteSpace: 'pre-wrap' }}>
         {textExprRaw}
       </span>
     );

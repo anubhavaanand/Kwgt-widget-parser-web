@@ -1,4 +1,4 @@
-import { LayerModule, GlobalVar } from '../types/kwgt';
+import { LayerModule, GlobalVar, PresetInfo } from '../types/kwgt';
 
 export class KflEngine {
   globalsList: Record<string, GlobalVar> = {};
@@ -8,9 +8,13 @@ export class KflEngine {
     rheight: 640
   };
 
-  constructor(globalsList?: Record<string, GlobalVar>) {
+  constructor(globalsList?: Record<string, GlobalVar>, presetInfo?: PresetInfo) {
     if (globalsList) {
       this.globalsList = globalsList;
+    }
+    if (presetInfo) {
+      this.systemInfo.rwidth = presetInfo.width || 360;
+      this.systemInfo.rheight = presetInfo.height || 640;
     }
   }
 
@@ -44,9 +48,11 @@ export class KflEngine {
       });
 
       inner = inner.replace(/si\(darkmode\)/gi, () => this.systemInfo.darkmode.toString());
+      inner = inner.replace(/si\(rwidth\)/gi, () => this.systemInfo.rwidth.toString());
+      inner = inner.replace(/si\(rheight\)/gi, () => this.systemInfo.rheight.toString());
       
       inner = inner.replace(/gv\(([^)]+)\)/gi, (_, p1) => {
-        return this.getGlobal(p1);
+        return String(this.getGlobal(p1));
       });
 
       // Handle Color Edit (opacity/alpha logic) as a simple pass-through or basic implementation if needed. 
@@ -56,11 +62,24 @@ export class KflEngine {
       if (ifMatch) {
          let [_, cond, trueVal, falseVal] = ifMatch;
          let condEval = false;
-         if (cond.includes('=')) {
-            let [left, right] = cond.split('=');
+         const operators = ['>=', '<=', '!=', '=', '>', '<'];
+         let op = operators.find(o => cond.includes(o));
+         
+         if (op) {
+            let [left, ...rest] = cond.split(op);
+            let right = rest.join(op);
             left = left.trim();
             right = right.trim();
-            condEval = left === right; 
+            const numL = parseFloat(left);
+            const numR = parseFloat(right);
+            const isNum = !isNaN(numL) && !isNaN(numR);
+            
+            if (op === '=') condEval = left === right;
+            if (op === '!=') condEval = left !== right;
+            if (op === '>') condEval = isNum ? numL > numR : left > right;
+            if (op === '<') condEval = isNum ? numL < numR : left < right;
+            if (op === '>=') condEval = isNum ? numL >= numR : left >= right;
+            if (op === '<=') condEval = isNum ? numL <= numR : left <= right;
          }
          return condEval ? trueVal.trim() : falseVal.trim();
       }
