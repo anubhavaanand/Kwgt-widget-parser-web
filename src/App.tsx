@@ -133,15 +133,7 @@ export default function App() {
             </div>
             
             {/* Widget preview container */}
-            <div 
-              className="rounded-3xl p-4 shadow-2xl border border-neutral-700 w-full overflow-hidden"
-              style={{
-                 backgroundImage: 'repeating-linear-gradient(45deg, #e5e5e5 25%, transparent 25%, transparent 75%, #e5e5e5 75%, #e5e5e5), repeating-linear-gradient(45deg, #e5e5e5 25%, transparent 25%, transparent 75%, #e5e5e5 75%, #e5e5e5)',
-                 backgroundPosition: '0 0, 10px 10px',
-                 backgroundSize: '20px 20px',
-                 backgroundColor: '#f5f5f5' // Light base for dark rendering
-               }}
-            >
+            <div className="bg-neutral-800 rounded-3xl p-4 shadow-2xl border border-neutral-700 w-full overflow-hidden flex items-center justify-center">
                <ErrorBoundary>
                   <Renderer preset={preset} assets={assets} />
                </ErrorBoundary>

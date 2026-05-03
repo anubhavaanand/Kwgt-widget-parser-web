@@ -34,14 +34,18 @@ export function Renderer({ preset, assets }: RendererProps) {
   }, [width]);
 
   return (
-    <div ref={containerRef} className="w-full relative flex items-center justify-center p-4" style={{ height: height * scale + 32 }}>
+    <div ref={containerRef} className="w-full relative flex items-center justify-center overflow-hidden" style={{ height: height * scale + 32 }}>
       <div 
-        className="relative transform-gpu"
+        className="relative transform-gpu shadow-xl rounded-md"
         style={{ 
           width: width, 
           height: height,
           transform: `scale(${scale})`,
-          transformOrigin: 'center center'
+          transformOrigin: 'center center',
+          backgroundImage: 'repeating-linear-gradient(45deg, #e5e5e5 25%, transparent 25%, transparent 75%, #e5e5e5 75%, #e5e5e5), repeating-linear-gradient(45deg, #e5e5e5 25%, transparent 25%, transparent 75%, #e5e5e5 75%, #e5e5e5)',
+          backgroundPosition: '0 0, 10px 10px',
+          backgroundSize: '20px 20px',
+          backgroundColor: '#f5f5f5'
         }}
       >
         <LayerRenderer module={preset.preset_root} engine={engine} assets={assets} />
